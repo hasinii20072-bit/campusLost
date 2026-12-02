@@ -1,6 +1,6 @@
 package com.example.campusLost.repository;
 
-import com.example.campusLost.entity.Item;
+import com.example.campusLost.Entity.Item;
 import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 

@@ -1,4 +1,4 @@
-package com.example.campusLost.entity;
+package com.example.campusLost.Entity;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;

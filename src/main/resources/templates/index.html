@@ -18,6 +18,17 @@
 </div>
 
 <div class="container">
+
+    <!-- Flash Alerts for Validation / Status Messages -->
+    <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <strong>❌ Error:</strong> <span th:text="${error}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+    <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <strong>✅ Success:</strong> <span th:text="${success}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+
     <div class="row">
         <!-- Left Column: Report Item Form -->
         <div class="col-md-4">
@@ -39,9 +50,9 @@
                             </select>
                         </div>
                         <div class="mb-2">
-    <label class="form-label">Your Student ID (Reporter)</label>
-    <input type="text" th:field="*{reporterStudentId}" class="form-control" required placeholder="e.g. S101">
-</div>
+                            <label class="form-label">Your Student ID (Reporter)</label>
+                            <input type="text" th:field="*{reporterStudentId}" class="form-control" required placeholder="e.g. S101">
+                        </div>
                         <div class="mb-2">
                             <label class="form-label">Location</label>
                             <input type="text" th:field="*{location}" class="form-control" required placeholder="e.g. Library, Canteen">
@@ -51,9 +62,9 @@
                             <textarea th:field="*{description}" class="form-control" rows="2" placeholder="Public description..."></textarea>
                         </div>
                         <div class="mb-2">
-    <label class="form-label">Your Contact Number (Phone/Email)</label>
-    <input type="text" th:field="*{contactInfo}" class="form-control" required placeholder="e.g. 9876543210 / email@campus.edu">
-</div>
+                            <label class="form-label">Your Contact Number (Phone/Email)</label>
+                            <input type="text" th:field="*{contactInfo}" class="form-control" required placeholder="e.g. 9876543210 / email@campus.edu">
+                        </div>
                         <div class="mb-2">
                             <label class="form-label">Report Type</label>
                             <select th:field="*{itemType}" class="form-select">
@@ -94,7 +105,7 @@
                                 <td th:text="${item.category}"></td>
                                 <td th:text="${item.location}"></td>
                                 <td>
-                                    <span th:text="${item.itemType}" 
+                                    <span th:text="${item.itemType}"
                                           th:class="${item.itemType == 'LOST' ? 'badge bg-danger' : 'badge bg-success'}"></span>
                                 </td>
                                 <td>
@@ -102,12 +113,16 @@
                                 </td>
                                 <td>
                                     <span th:if="${item.giftOffered}" class="badge gift-badge">🎁 Gift Offered</span>
+                                    <span th:unless="${item.giftOffered}" class="text-muted small">None</span>
                                 </td>
                                 <td>
-                                    <button class="btn btn-sm btn-outline-primary me-1" data-bs-toggle="modal" 
-                                            th:data-bs-target="'#claimModal' + ${item.id}">Claim</button>
-                                    <button th:if="${item.itemType == 'LOST'}" class="btn btn-sm btn-outline-success" data-bs-toggle="modal" 
-                                            th:data-bs-target="'#foundModal' + ${item.id}">I Found This</button>
+                                    <span th:if="${#strings.trim(#strings.toUpperCase(item.status)) == 'RESOLVED'}" class="badge bg-secondary">Resolved</span>
+                                    <div th:unless="${#strings.trim(#strings.toUpperCase(item.status)) == 'RESOLVED'}">
+                                        <button class="btn btn-sm btn-outline-primary me-1" data-bs-toggle="modal"
+                                                th:data-bs-target="'#claimModal' + ${item.id}">Claim</button>
+                                        <button th:if="${item.itemType == 'LOST'}" class="btn btn-sm btn-outline-success" data-bs-toggle="modal"
+                                                th:data-bs-target="'#foundModal' + ${item.id}">I Found This</button>
+                                    </div>
                                 </td>
                             </tr>
                         </tbody>
@@ -143,37 +158,35 @@
                                 <td th:text="${claim.claimerStudentId}"></td>
                                 <td th:text="${claim.proofDescription}"></td>
                                 <td>
-                                    <span th:text="${claim.status}" class="badge bg-warning text-dark"></span>
+                                    <span th:text="${claim.status}"
+                                          th:class="${claim.status == 'APPROVED' ? 'badge bg-success' : (claim.status == 'REJECTED' ? 'badge bg-danger' : 'badge bg-warning text-dark')}"></span>
                                 </td>
                                 <td>
                                     <!-- Approved: Show Contact Details -->
-                                    <div th:if="${claim.status == 'APPROVED'}" class="text-success fw-bold">
-                                        ✅ Approved!
-                                    </div>
                                     <div th:if="${claim.status == 'APPROVED'}" class="alert alert-success p-1 m-0">
-    <strong>✅ Approved!</strong><br>
-    📞 Finder Contact: <span class="fw-bold text-dark" th:text="${claim.contactInfo}"></span>
-</div>
+                                        <strong>✅ Approved!</strong><br>
+                                        📞 Contact: <span class="fw-bold text-dark" th:text="${claim.contactInfo}"></span>
+                                    </div>
 
-                                    <!-- Pending: Show Accept/Reject Buttons -->
-                                    <!-- Pending: Show Verification Form & Accept/Reject Buttons -->
-<div th:if="${claim.status == 'PENDING'}">
-    <!-- Approve Form with Finder ID Verification -->
-    <form th:action="@{/claims/{id}/review(id=${claim.id})}" method="post" class="mb-1">
-        <input type="hidden" name="action" value="APPROVE" />
-        <div class="input-group input-group-sm mb-1">
-            <input type="text" name="reviewerStudentId" class="form-control" placeholder="Enter Finder ID" required />
-            <button type="submit" class="btn btn-success">Approve</button>
-        </div>
-    </form>
+                                    <!-- Rejected: Show Rejected Badge -->
+                                    <div th:if="${claim.status == 'REJECTED'}">
+                                        <span class="badge bg-danger">❌ Rejected</span>
+                                    </div>
 
-    <!-- Reject Form -->
-    <form th:action="@{/claims/{id}/review(id=${claim.id})}" method="post">
-        <input type="hidden" name="action" value="REJECT" />
-        <input type="hidden" name="reviewerStudentId" value="admin" />
-        <button type="submit" class="btn btn-sm btn-danger w-100">Reject</button>
-    </form>
-</div>                                </td>
+                                    <!-- Pending: Single Verification Form for Both Approve & Reject -->
+                                    <div th:if="${claim.status == 'PENDING'}">
+                                        <form th:action="@{/claims/{id}/review(id=${claim.id})}" method="post">
+                                            <div class="input-group input-group-sm mb-1">
+                                                <input type="text" name="reviewerStudentId" class="form-control"
+                                                       placeholder="Enter Reporter/Finder ID" required />
+                                            </div>
+                                            <div class="d-flex gap-1">
+                                                <button type="submit" name="action" value="APPROVE" class="btn btn-sm btn-success w-50">Approve</button>
+                                                <button type="submit" name="action" value="REJECT" class="btn btn-sm btn-danger w-50">Reject</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </td>
                             </tr>
                         </tbody>
                     </table>
@@ -184,7 +197,7 @@
 </div>
 
 <!-- Modal 1: Claim Form -->
-<div th:each="item : ${items}" class="modal fade" th:id="'claimModal' + ${item.id}" tabindex="-1" aria-hidden="true">
+<div th:each="item : ${items}" th:unless="${item.status.toString() == 'RESOLVED'}" class="modal fade" th:id="'claimModal' + ${item.id}" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header bg-primary text-white">
@@ -198,6 +211,10 @@
                         <label class="form-label">Your Name</label>
                         <input type="text" name="claimerName" class="form-control" required placeholder="Enter full name">
                     </div>
+<div class="mb-3">
+    <label class="form-label">Contact Info (Phone / Email)</label>
+    <input type="text" name="contactInfo" class="form-control" required placeholder="e.g. 9876543210 / email@campus.edu">
+</div>
                     <div class="mb-3">
                         <label class="form-label">Student ID</label>
                         <input type="text" name="claimerStudentId" class="form-control" required placeholder="Enter Student ID">
@@ -217,7 +234,7 @@
 </div>
 
 <!-- Modal 2: Found Form -->
-<div th:each="item : ${items}" th:if="${item.itemType == 'LOST'}" class="modal fade" th:id="'foundModal' + ${item.id}" tabindex="-1" aria-hidden="true">
+<div th:each="item : ${items}" th:unless="${item.status.toString() == 'RESOLVED'}" class="modal fade" th:id="'foundModal' + ${item.id}" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header bg-success text-white">
@@ -231,6 +248,10 @@
                         <label class="form-label">Your Name (Finder)</label>
                         <input type="text" name="claimerName" class="form-control" required placeholder="Enter full name">
                     </div>
+<div class="mb-3">
+    <label class="form-label">Contact Info (Phone / Email)</label>
+    <input type="text" name="contactInfo" class="form-control" required placeholder="e.g. 9876543210 / email@campus.edu">
+</div>
                     <div class="mb-3">
                         <label class="form-label">Student ID</label>
                         <input type="text" name="claimerStudentId" class="form-control" required placeholder="Enter Student ID">
@@ -250,5 +271,14 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        document.querySelectorAll("tbody tr").forEach(tr => {
+            if (tr.innerText.includes("RESOLVED")) {
+                tr.querySelectorAll("button").forEach(btn => btn.remove());
+            }
+        });
+    });
+</script>
 </body>
 </html>
